@@ -1,0 +1,137 @@
+ project-root/
+ ├── test/
+ │    ├── pageobjects/
+ │    │     ├── login.page.js
+ │    │     ├── inventory.page.js
+ │    │     └── cart.page.js
+ │    ├── specs/
+ │    │     ├── login.spec.js
+ │    │     ├── inventory.spec.js
+ │    │     └── cart.spec.js
+ ├── wdio.conf.js
+ └── package.json
+class LoginPage {
+    get inputUsername() { return $("#user-name"); }
+    get inputPassword() { return $("#password"); }
+    get btnLogin() { return $("#login-button"); }
+    get errorMessage() { return $(".error-message-container"); }
+
+    async login(username, password) {
+        await this.inputUsername.setValue(username);
+        await this.inputPassword.setValue(password);
+        await this.btnLogin.click();
+    }
+}
+module.exports = new LoginPage();
+class InventoryPage {
+    get inventoryItems() { return $$(".inventory_item"); }
+    get addToCartButtons() { return $$(".btn_inventory"); }
+    get cartIcon() { return $(".shopping_cart_link"); }
+
+    async addFirstItemToCart() {
+        await this.addToCartButtons[0].click();
+    }
+
+    async openCart() {
+        await this.cartIcon.click();
+    }
+}
+module.exports = new InventoryPage();
+const LoginPage = require('../pageobjects/login.page');
+const InventoryPage = require('../pageobjects/inventory.page');
+
+describe('Login functionality', () => {
+    it('should login with valid credentials', async () => {
+        await browser.url("https://www.saucedemo.com/");
+        await LoginPage.login("standard_user", "secret_sauce");
+        await expect(InventoryPage.inventoryItems).toBeElementsArrayOfSize({ gte: 1 });
+    });
+
+    it('should show error with invalid credentials', async () => {
+        await browser.url("https://www.saucedemo.com/");
+        await LoginPage.login("wrong_user", "wrong_pass");
+        await expect(LoginPage.errorMessage).toBeDisplayed();
+    });
+});const LoginPage = require('../pageobjects/login.page');
+const InventoryPage = require('../pageobjects/inventory.page');
+
+describe('Inventory tests', () => {
+    beforeEach(async () => {
+        await browser.url("https://www.saucedemo.com/");
+        await LoginPage.login("standard_user', 'secret_sauce");
+    });
+
+    it('should add item to cart', async () => {
+        await InventoryPage.addFirstItemToCart();
+        await InventoryPage.openCart();
+        const cartItems = await $$('.cart_item');
+        await expect(cartItems).toBeElementsArrayOfSize(1);
+    });
+});const LoginPage = require('../pageobjects/login.page');
+const InventoryPage = require('../pageobjects/inventory.page');
+
+describe('Cart functionality', () => {
+    beforeEach(async () => {
+        await browser.url("https://www.saucedemo.com/");
+        await LoginPage.login("standard_user", "secret_sauce");
+    });
+
+    it('should remove item from cart', async () => {
+        await InventoryPage.addFirstItemToCart();
+        await InventoryPage.openCart();
+        const removeBtn = await $(".cart_button");
+        await removeBtn.click();
+        const cartItems = await $$(".cart_item");
+        await expect(cartItems).toBeElementsArrayOfSize(0);
+    });
+
+    it('should show correct number of items in cart icon', async () => {
+        await InventoryPage.addFirstItemToCart();
+        const cartBadge = await $(".shopping_cart_badge");
+        await expect(cartBadge).toHaveText("1");
+    });
+});const LoginPage = require('../pageobjects/login.page');
+const InventoryPage = require('../pageobjects/inventory.page');
+
+describe('Checkout process', () => {
+    beforeEach(async () => {
+        await browser.url("https://www.saucedemo.com/");
+        await LoginPage.login("standard_user", "secret_sauce");
+        await InventoryPage.addFirstItemToCart();
+        await InventoryPage.openCart();
+    });
+
+    it('should proceed to checkout and fill user info', async () => {
+        await $("#checkout").click();
+        await $("#first-name").setValue('Tetiana');
+        await $("#last-name").setValue('QA');
+        await $("#postal-code").setValue('46000');
+        await $("#continue").click();
+        await expect($(".summary_info")).toBeDisplayed();
+    });
+
+    it('should complete checkout successfully', async () => {
+        await $("#checkout").click();
+        await $("#first-name").setValue("Tetiana");
+        await $("#last-name").setValue("QA");
+        await $("#postal-code").setValue("46000");
+        await $("#continue").click();
+        await $("#finish").click();
+        await expect($(".complete-header")).toHaveTextContaining("THANK YOU");
+    });
+});const LoginPage = require('../pageobjects/login.page');
+
+describe('UI checks', () => {
+    it("should display logo on login page", async () => {
+        await browser.url("https://www.saucedemo.com/");
+        const logo = await $(".login_logo");
+        await expect(logo).toBeDisplayed();
+    });
+
+    it('should display footer on inventory page', async () => {
+        await browser.url("https://www.saucedemo.com/");
+        await LoginPage.login("standard_user", "secret_sauce");
+        const footer = await $(".footer_copy");
+        await expect(footer).toBeDisplayed();
+    });
+});
